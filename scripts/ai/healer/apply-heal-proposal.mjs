@@ -3,10 +3,10 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { REPO_ROOT, resolveEnv } from '../lib/env.mjs';
-import { submitMobileHealAgentCandidate } from './lib/mobile-healer.mjs';
+import { REPO_ROOT, resolveEnv } from '../../lib/env.mjs';
+import { applyMobileHealProposal } from './lib/mobile-healer.mjs';
 
-export function parseSubmitArgs(argv) {
+export function parseApplyArgs(argv) {
   const args = { runId: undefined, help: false };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
@@ -16,46 +16,45 @@ export function parseSubmitArgs(argv) {
       if (value === undefined || value.startsWith('--')) throw new Error('--run requires a value.');
       args.runId = value;
       index += 1;
-    } else if (['--flow', '--spec', '--candidate', '--apply', '--allow-dirty'].includes(flag)) {
-      throw new Error(`${flag} is not accepted; the candidate path is fixed inside the immutable run.`);
+    } else if (['--flow', '--test', '--spec', '--candidate', '--apply', '--allow-dirty'].includes(flag)) {
+      throw new Error(`${flag} is not accepted; proposals are applied only by immutable run ID.`);
     } else throw new Error(`Unknown flag: ${flag}`);
   }
   return args;
 }
 
-export function submitHelpText() {
-  return 'Usage: npm run ai:test:heal:submit -- --run <agent-handoff-run-id>';
+export function applyHelpText() {
+  return 'Usage: npm run ai:test:heal:apply -- --run <immutable-run-id>';
 }
 
 async function runCli() {
   let args;
-  try { args = parseSubmitArgs(process.argv.slice(2)); } catch (error) {
+  try { args = parseApplyArgs(process.argv.slice(2)); } catch (error) {
     console.error(error.message);
-    console.error(submitHelpText());
+    console.error(applyHelpText());
     process.exitCode = 1;
     return;
   }
   if (args.help) {
-    console.log(submitHelpText());
+    console.log(applyHelpText());
     return;
   }
   if (!args.runId) {
     console.error('--run is required.');
-    console.error(submitHelpText());
+    console.error(applyHelpText());
     process.exitCode = 1;
     return;
   }
   const { env } = resolveEnv(process.env);
   try {
-    const result = await submitMobileHealAgentCandidate({ runId: args.runId, repoRoot: REPO_ROOT, env });
+    const result = await applyMobileHealProposal({ runId: args.runId, repoRoot: REPO_ROOT, env });
     console.log(`HEAL_RUN_ID=${result.runId}`);
     console.log(`TARGET=${result.target}`);
     console.log(`STATUS=${result.status}`);
     console.log(`PROJECTION=${path.relative(REPO_ROOT, result.projectionPath)}`);
-    if (result.diffPath) console.log(`DIFF=${path.relative(REPO_ROOT, result.diffPath)}`);
-    process.exitCode = result.status === 'proposal-ready' ? 0 : 1;
+    process.exitCode = result.status === 'applied' ? 0 : 1;
   } catch (error) {
-    console.error(`${error.code ?? 'HEAL_SUBMIT_FAILED'}: ${error.message}`);
+    console.error(`${error.code ?? 'HEAL_APPLY_FAILED'}: ${error.message}`);
     if (error.runId) console.error(`HEAL_RUN_ID=${error.runId}`);
     if (error.projectionPath) console.error(`PROJECTION=${path.relative(REPO_ROOT, error.projectionPath)}`);
     process.exitCode = 1;
@@ -64,4 +63,3 @@ async function runCli() {
 
 const currentFile = fileURLToPath(import.meta.url);
 if (process.argv[1] && path.resolve(process.argv[1]) === currentFile) await runCli();
-

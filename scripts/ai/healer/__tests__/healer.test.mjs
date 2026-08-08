@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { parseApplyArgs } from '../apply-heal-proposal.mjs';
 import { parseHealArgs } from '../heal-flow.mjs';
@@ -23,9 +24,56 @@ import {
   submitMobileHealAgentCandidate
 } from '../lib/mobile-healer.mjs';
 import { classifyMaestroFailure, createMobileHealVerification } from '../lib/mobile-heal-verification.mjs';
-import { specSha256 } from '../lib/spec-parser.mjs';
+import { specSha256 } from '../../lib/spec-parser.mjs';
 
 const temporaryDirectories = [];
+
+function findRepositoryRoot(startDirectory) {
+  let current = path.resolve(startDirectory);
+  while (current !== path.dirname(current)) {
+    if (fs.existsSync(path.join(current, 'package.json'))) return current;
+    current = path.dirname(current);
+  }
+  throw new Error('Repository root containing package.json was not found.');
+}
+
+test('healer-owned code and tests live under one feature directory', () => {
+  const repositoryRoot = findRepositoryRoot(path.dirname(fileURLToPath(import.meta.url)));
+  const expectedPaths = [
+    'scripts/ai/healer/heal-flow.mjs',
+    'scripts/ai/healer/submit-heal-candidate.mjs',
+    'scripts/ai/healer/apply-heal-proposal.mjs',
+    'scripts/ai/healer/lib/mobile-healer.mjs',
+    'scripts/ai/healer/lib/mobile-heal-verification.mjs',
+    'scripts/ai/healer/lib/heal-flow-policy.mjs',
+    'scripts/ai/healer/lib/heal-run-store.mjs',
+    'scripts/ai/healer/__tests__/healer.test.mjs',
+    'scripts/ai/healer/__tests__/runtime-target-verdict.test.mjs'
+  ];
+  const legacyPaths = [
+    'scripts/ai/heal-flow.mjs',
+    'scripts/ai/submit-heal-candidate.mjs',
+    'scripts/ai/apply-heal-proposal.mjs',
+    'scripts/ai/lib/mobile-healer.mjs',
+    'scripts/ai/lib/mobile-heal-verification.mjs',
+    'scripts/ai/lib/heal-flow-policy.mjs',
+    'scripts/ai/lib/heal-run-store.mjs',
+    'scripts/ai/__tests__/healer.test.mjs',
+    'scripts/ai/__tests__/runtime-target-verdict.test.mjs'
+  ];
+
+  for (const relativePath of expectedPaths) {
+    assert.equal(fs.existsSync(path.join(repositoryRoot, relativePath)), true, `${relativePath} must exist`);
+  }
+  for (const relativePath of legacyPaths) {
+    assert.equal(fs.existsSync(path.join(repositoryRoot, relativePath)), false, `${relativePath} must not exist`);
+  }
+
+  const packageJson = JSON.parse(fs.readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8'));
+  assert.equal(packageJson.scripts['ai:test:heal'], 'node scripts/ai/healer/heal-flow.mjs');
+  assert.equal(packageJson.scripts['ai:test:heal:submit'], 'node scripts/ai/healer/submit-heal-candidate.mjs');
+  assert.equal(packageJson.scripts['ai:test:heal:apply'], 'node scripts/ai/healer/apply-heal-proposal.mjs');
+});
 
 afterEach(() => {
   while (temporaryDirectories.length) fs.rmSync(temporaryDirectories.pop(), { recursive: true, force: true });

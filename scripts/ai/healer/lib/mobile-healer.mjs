@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-import { REPO_ROOT } from '../../lib/env.mjs';
+import { REPO_ROOT } from '../../../lib/env.mjs';
 import {
   artifactReferences,
   canonicalJson,
@@ -18,7 +18,7 @@ import {
   verifyHealCandidate
 } from './heal-flow-policy.mjs';
 import { classifyMaestroFailure, createMobileHealVerification } from './mobile-heal-verification.mjs';
-import { readSpecFile, specSha256 } from './spec-parser.mjs';
+import { readSpecFile, specSha256 } from '../../lib/spec-parser.mjs';
 
 const YAML_MEDIA_TYPE = 'application/yaml';
 const JSON_MEDIA_TYPE = 'application/json';
@@ -228,7 +228,7 @@ function promptFor({ target, classification, originalSource, evidence, hierarchy
 }
 
 async function defaultProvider({ prompt, env }) {
-  const { extractCodeBlock, runBrain, selectBrain } = await import('./ai-client.mjs');
+  const { extractCodeBlock, runBrain, selectBrain } = await import('../../lib/ai-client.mjs');
   const selected = selectBrain(env);
   if (selected.kind === 'agent') {
     return { handoff: true, provider: 'agent', model: 'in-session-agent' };

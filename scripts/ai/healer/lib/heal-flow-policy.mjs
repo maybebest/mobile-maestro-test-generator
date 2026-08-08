@@ -1,6 +1,6 @@
 import { parseAllDocuments } from 'yaml';
 
-import { parseMaestroFlow } from './maestro-yaml.mjs';
+import { parseMaestroFlow } from '../../lib/maestro-yaml.mjs';
 
 const SECRET_PATTERNS = [
   /\bBearer\s+[A-Za-z0-9._-]{20,}/i,
@@ -215,4 +215,3 @@ export function verifyHealCandidate({ originalSource, candidateSource, classific
   if (classification === 'synchronization') return verifySynchronization(original, candidate, hierarchy.selectors);
   throw new HealPolicyError('CLASSIFICATION_NOT_REPAIRABLE', `Automatic healing is not allowed for ${classification}.`);
 }
-

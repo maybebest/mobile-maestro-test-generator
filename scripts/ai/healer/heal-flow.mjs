@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { REPO_ROOT, resolveEnv } from '../lib/env.mjs';
+import { REPO_ROOT, resolveEnv } from '../../lib/env.mjs';
 import { createMobileHealProposal } from './lib/mobile-healer.mjs';
 
 export function parseHealArgs(argv) {

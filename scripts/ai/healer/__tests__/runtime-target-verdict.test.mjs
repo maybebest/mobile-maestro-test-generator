@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import * as gate from '../generated-flow-gate.mjs';
+import * as gate from '../../generated-flow-gate.mjs';
 import { createMobileHealVerification } from '../lib/mobile-heal-verification.mjs';
-import { specSha256 } from '../lib/spec-parser.mjs';
+import { specSha256 } from '../../lib/spec-parser.mjs';
 
 function junit(file) {
   return `<testsuites><testsuite tests="1"><testcase name="flow" file="${file}" status="SUCCESS"/></testsuite></testsuites>`;
