@@ -64,3 +64,4 @@ async function runCli() {
 
 const currentFile = fileURLToPath(import.meta.url);
 if (process.argv[1] && path.resolve(process.argv[1]) === currentFile) await runCli();
+

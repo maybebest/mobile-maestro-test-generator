@@ -215,3 +215,4 @@ export function verifyHealCandidate({ originalSource, candidateSource, classific
   if (classification === 'synchronization') return verifySynchronization(original, candidate, hierarchy.selectors);
   throw new HealPolicyError('CLASSIFICATION_NOT_REPAIRABLE', `Automatic healing is not allowed for ${classification}.`);
 }
+
