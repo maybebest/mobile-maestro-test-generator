@@ -1,0 +1,24 @@
+# Reusable setup: register a fresh random account, then perform the first chat/back transition
+# that makes the authenticated bottom navigation visible. Fresh registration lands on Advisors
+# without bottom nav on current builds; after opening a free chat and pressing Back, the app lands
+# on Chats with the five-tab bottom nav.
+appId: net.psychicbook.app
+---
+- runFlow: pb-fresh-login.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Start free chat"
+    timeout: 20000
+# selector-policy:exception advisor cards share one "Start free chat" label; use the first one
+- tapOn:
+    text: "Start free chat"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "Type your message here…"
+    timeout: 15000
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "All advisors"
+    timeout: 12000

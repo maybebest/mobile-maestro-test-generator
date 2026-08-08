@@ -1,0 +1,128 @@
+appId: net.psychicbook.app
+---
+# DISCOVERY flow: book a session (fixed account) -> wait for it to start -> capture the
+# active-session UI + send 3 agent messages -> wait for end -> capture the ended UI.
+# Screenshots only (no UI asserts) so the ~25-min run completes and reveals the selectors.
+- runScript: ../_scripts/require-test-phone.js
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Select from the Best Advisors"
+# selector-policy:exception landing proceed arrow is an icon-only button with no label
+- tapOn:
+    point: "50%,94%"
+- assertVisible:
+    text: "Enter your phone number"
+- tapOn:
+    text: "Enter your phone number"
+- inputText: "${TEST_PHONE}"
+- tapOn:
+    text: "Continue"
+- assertVisible:
+    text: "Verify your phone number"
+# selector-policy:exception OTP field is an unlabeled EditText
+- tapOn:
+    point: "50%,34%"
+- inputText: "1234"
+- runFlow:
+    when:
+      visible:
+        text: "Create New Account"
+    commands:
+      - tapOn: { text: "Name" }
+      - inputText: "AQA Tester"
+      - tapOn: { text: "Email" }
+      - inputText: "${TEST_EMAIL}"
+      - tapOn: { text: "Date of Birth" }
+      - inputText: "01.01.1991"
+      - tapOn: { text: "Continue" }
+- runFlow:
+    when:
+      visible:
+        text: "Start free chat"
+    commands:
+      - tapOn: { text: "Start free chat" }
+- runFlow:
+    when:
+      visible:
+        text: "Chats"
+    commands:
+      # selector-policy:exception chat-list row has no stable label (advisor name is dynamic)
+      - tapOn: { point: "50%,17%" }
+- assertVisible:
+    text: "Type your message here…"
+- tapOn:
+    text: "Type your message here…"
+- inputText: "Hello advisor I would love a short reading today"
+- pressKey: Enter
+- assertVisible:
+    text: ".*Hello advisor I would love a short reading today.*"
+- hideKeyboard
+# credit + assign (makes booking slots appear)
+- runScript: ../_scripts/add-balance.js
+- runScript: ../_scripts/assign-chat.js
+- waitForAnimationToEnd:
+    timeout: 6000
+# book the NEAREST slot (auto-selected); retry Book Now past the transient banner / "Oops"
+- retry:
+    maxRetries: 4
+    commands:
+      - runFlow:
+          when:
+            visible:
+              text: ".*something went wrong.*"
+          commands:
+            - tapOn: { text: "OK" }
+      - tapOn: { text: "Book Now" }
+      - extendedWaitUntil: { visible: { text: ".*Book session.*" }, timeout: 8000 }
+- tapOn:
+    text: ".*Book session.*"
+- extendedWaitUntil:
+    visible:
+      text: ".*Your session is booked for.*"
+    timeout: 20000
+- assertVisible:
+    text: ".*Your session is booked for.*"
+# save the booked time (UI) + resolve the session's chatId + start/stop times (API)
+- copyTextFrom:
+    text: ".*Your session is booked for.*"
+- runScript: ../_scripts/save-booked-time.js
+# the booking may take a moment to propagate to the talk API; retry the resolve a few times
+- waitForAnimationToEnd:
+    timeout: 3000
+- retry:
+    maxRetries: 6
+    commands:
+      - runScript: ../_scripts/resolve-session-chat.js
+- takeScreenshot: das1-booked-chat
+# go to the Sessions tab and snapshot the upcoming session BEFORE it starts
+# selector-policy:exception chat header back arrow has no accessibility label
+- tapOn:
+    point: "6%,7%"
+# selector-policy:exception bottom-nav calendar/sessions icon (4th of 5) has no accessibility label
+- tapOn:
+    point: "70%,93%"
+- extendedWaitUntil:
+    visible:
+      text: "My Sessions"
+    timeout: 15000
+- takeScreenshot: das2-mysessions-beforestart
+# WAIT until the scheduled start (up to ~20 min)
+- retry:
+    maxRetries: 80
+    commands:
+      - runScript: ../_scripts/wait-session-start.js
+- takeScreenshot: das3-mysessions-atstart
+# discovery: tap the session card to see the "open session" affordance once it is active
+- tapOn:
+    text: ".*Session with.*"
+- takeScreenshot: das4-session-opened
+# send 3 agent -> user messages via API while the session is active
+- runScript: ../_scripts/send-agent-messages.js
+- takeScreenshot: das5-after-agent-messages
+# WAIT until the session ends (~10 min)
+- retry:
+    maxRetries: 60
+    commands:
+      - runScript: ../_scripts/wait-session-end.js
+- takeScreenshot: das6-after-end

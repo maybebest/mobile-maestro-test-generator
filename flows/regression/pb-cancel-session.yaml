@@ -1,0 +1,176 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-cancel-session.md version:1.0.0 sha256:d50f2997b63437061cf5b13ab448593c3dc251fd2419a432e0bbd7be9e09ff54
+# Guard: fail fast if TEST_PHONE is unset — otherwise the device logs in as a different user than
+# the API runScripts target (PB_DEFAULT_USER_ID), silently breaking the test's premise.
+- runScript: ../_scripts/require-test-phone.js
+# AC-001: log into the EXISTING fixed account (existing phone + code 1234) and reach the advisors list
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Select from the Best Advisors"
+# selector-policy:exception landing proceed arrow is an icon-only button with no label
+- tapOn:
+    point: "50%,94%"
+- assertVisible:
+    text: "Enter your phone number"
+- tapOn:
+    text: "Enter your phone number"
+- inputText: "${TEST_PHONE}"
+- tapOn:
+    text: "Continue"
+- assertVisible:
+    text: "Verify your phone number"
+# selector-policy:exception OTP field is an unlabeled EditText
+- tapOn:
+    point: "50%,34%"
+- inputText: "1234"
+# A new/unfinished account shows "Create New Account"; complete the profile ONLY then. An
+# already-registered account skips straight to the chats/advisors list. Keeps login robust on re-runs.
+- runFlow:
+    when:
+      visible:
+        text: "Create New Account"
+    commands:
+      - tapOn:
+          text: "Name"
+      - inputText: "AQA Tester"
+      - tapOn:
+          text: "Email"
+      - inputText: "${TEST_EMAIL}"
+      - tapOn:
+          text: "Date of Birth"
+      - inputText: "01.01.1991"
+      - tapOn:
+          text: "Continue"
+# AC-002: open the chat (existing account lands on the "Chats" list with the assigned-advisor chat;
+# a brand-new account would show "Start free chat") and send a one-sentence message.
+- runFlow:
+    when:
+      visible:
+        text: "Start free chat"
+    commands:
+      - tapOn:
+          text: "Start free chat"
+- runFlow:
+    when:
+      visible:
+        text: "Chats"
+    commands:
+      # selector-policy:exception the chat-list row has no stable label (advisor name is dynamic)
+      - tapOn:
+          point: "50%,17%"
+- assertVisible:
+    text: "Type your message here…"
+- tapOn:
+    text: "Type your message here…"
+- inputText: "Hello advisor I would love a short reading today"
+- hideKeyboard
+# let the keyboard-dismiss animation settle so the footer send arrow is in its final position
+- waitForAnimationToEnd:
+    timeout: 3000
+# Send via the footer send arrow. Enter leaves the text in the composer on current builds, which
+# can false-pass if the assertion matches the EditText rather than a sent bubble.
+- retry:
+    maxRetries: 3
+    commands:
+      # selector-policy:exception chat footer send arrow is an icon-only ImageView with no label
+      - tapOn:
+          point: "94%,92%"
+      - extendedWaitUntil:
+          visible:
+            text: ".*Hello advisor I would love a short reading today.*"
+          timeout: 6000
+# The composer should return to its placeholder after send, proving the message left the input.
+- assertVisible:
+    text: "Type your message here…"
+# close the keyboard so the chat header ("Book Now") is unobstructed for the booking step
+- hideKeyboard
+# AC-003: credit +${BALANCE_AMOUNT} and assign the user's chat to the expert via the admin/agent API.
+# Chat assignment is what makes booking time-slots appear; the runScripts throw on any non-2xx.
+- runScript: ../_scripts/add-balance.js
+- runScript: ../_scripts/assign-chat.js
+# the re-assign cancels any prior session and fires a transient "session cancelled" push banner;
+# let it settle so it can't intercept the "Book Now" tap. Current staging can also return to the
+# Chats list after assignment, so reopen the assigned chat before booking.
+- waitForAnimationToEnd:
+    timeout: 6000
+- runFlow:
+    when:
+      visible:
+        text: "Chats"
+    commands:
+      # selector-policy:exception assigned chat row is dynamic; fixed account keeps it first after the sent message
+      - tapOn:
+          point: "50%,17%"
+      - extendedWaitUntil:
+          visible:
+            text: "Book Now"
+          timeout: 8000
+# AC-004: open the booking sheet and book+pay. "Book Now" can be transiently intercepted by a push
+# banner OR return "Oops, something went wrong" (staging hiccup), so RETRY: dismiss any error modal,
+# tap "Book Now", and wait for the "Book session" CTA (its presence also confirms slots are
+# available — i.e. the chat assignment worked).
+- retry:
+    maxRetries: 4
+    commands:
+      - runFlow:
+          when:
+            visible:
+              text: ".*something went wrong.*"
+          commands:
+            - tapOn:
+                text: "OK"
+      - tapOn:
+          text: "Book Now"
+      - extendedWaitUntil:
+          visible:
+            text: ".*Book session.*"
+          timeout: 8000
+# the closest time slot is auto-selected (teal); slot times are dynamic and the slots are not in the
+# accessibility tree, so rely on that pre-selection. "Book session" books AND pays in one step.
+- tapOn:
+    text: ".*Book session.*"
+# the chat then shows the booking confirmation (processed server-side, so wait for it to render)
+- extendedWaitUntil:
+    visible:
+      text: ".*Your session is booked for.*"
+    timeout: 20000
+- assertVisible:
+    text: ".*Your session is booked for.*"
+# AC-005: close the chat, open the Sessions (calendar) tab, and verify the booked session is listed.
+# NOTE: the chat "Your session is booked for…" banner above can be a STALE residual from a prior
+# run on this shared fixed account, so the My Sessions card below is the AUTHORITATIVE proof that
+# THIS run booked — assign-chat already cancelled any prior session, so a silent booking failure
+# here would show the empty state and fail this assertion.
+# selector-policy:exception chat header back arrow has no accessibility label
+- tapOn:
+    point: "6%,7%"
+# selector-policy:exception bottom-nav calendar/sessions icon (4th of 5) has no accessibility label
+- tapOn:
+    point: "70%,93%"
+- extendedWaitUntil:
+    visible:
+      text: "My Sessions"
+    timeout: 15000
+- assertVisible:
+    text: ".*Session with.*"
+# AC-006: tap the booked session card and confirm cancellation in the bottom sheet.
+- tapOn:
+    text: ".*Session with.*"
+- extendedWaitUntil:
+    visible:
+      text: ".*Do you really want to cancel.*"
+    timeout: 10000
+- tapOn:
+    text: "Yes"
+# AC-007: the cancelled session is no longer displayed — the empty state replaces the card.
+- extendedWaitUntil:
+    visible:
+      text: ".*don.t have any scheduled sessions.*"
+    timeout: 20000
+- assertNotVisible:
+    text: ".*Session with.*"

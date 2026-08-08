@@ -1,0 +1,137 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-book-session-framework-eval.md version:1.1.0 sha256:1fd3ad92993e9681d0f6bdff717c8ad9f90549152a6b7f16f65d531e1e4269d8
+# AC-001: authenticate the fixed existing staging user from a fresh app state
+- launchApp:
+    clearState: true
+- runScript: ../_scripts/require-test-phone.js
+- assertVisible:
+    text: "Select from the Best Advisors"
+# selector-policy:exception landing proceed arrow is an icon-only button with no label
+- tapOn:
+    point: "50%,94%"
+- assertVisible:
+    text: "Enter your phone number"
+- tapOn:
+    text: "Enter your phone number"
+- inputText: "${TEST_PHONE}"
+- tapOn:
+    text: "Continue"
+- assertVisible:
+    text: "Verify your phone number"
+# selector-policy:exception OTP field is an unlabeled EditText
+- tapOn:
+    point: "50%,34%"
+- inputText: "${TEST_LOGIN_CODE}"
+- extendedWaitUntil:
+    visible:
+      text: "(Chats|Start free chat)"
+    timeout: 20000
+
+# AC-002: open an expert chat and send the required message
+- runFlow:
+    when:
+      visible:
+        text: "Chats"
+    commands:
+      # selector-policy:exception chat rows have dynamic advisor labels; use the first row
+      - tapOn:
+          point: "50%,17%"
+- runFlow:
+    when:
+      visible:
+        text: "Start free chat"
+    commands:
+      # selector-policy:exception advisor cards share one "Start free chat" label; use the first one
+      - tapOn:
+          text: "Start free chat"
+          index: 0
+- extendedWaitUntil:
+    visible:
+      text: "Type your message here…"
+    timeout: 15000
+- tapOn:
+    text: "Type your message here…"
+- inputText: "Hello advisor I would love a short reading today"
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- retry:
+    maxRetries: 3
+    commands:
+      # selector-policy:exception chat footer send arrow is an icon-only ImageView with no label
+      - tapOn:
+          point: "94%,92%"
+      - extendedWaitUntil:
+          visible:
+            text: ".*Hello advisor I would love a short reading today.*"
+          timeout: 6000
+- assertVisible:
+    text: "Type your message here…"
+
+# AC-003: top up balance and assign the chat; NEG-001 fails closed when either helper throws
+- runScript: ../_scripts/add-balance.js
+- runScript: ../_scripts/assign-chat.js
+- waitForAnimationToEnd:
+    timeout: 6000
+- runFlow:
+    when:
+      visible:
+        text: "Chats"
+    commands:
+      # selector-policy:exception assigned chat row has a dynamic advisor label; use the first row
+      - tapOn:
+          point: "50%,17%"
+      - extendedWaitUntil:
+          visible:
+            text: "Book Now"
+          timeout: 8000
+- extendedWaitUntil:
+    visible:
+      text: "Book Now"
+    timeout: 8000
+
+# AC-004: open booking with one recovery retry; NEG-002 fails closed when no booking CTA appears
+- retry:
+    maxRetries: 1
+    commands:
+      - runFlow:
+          when:
+            visible:
+              text: ".*something went wrong.*"
+          commands:
+            - tapOn:
+                text: "OK"
+      - tapOn:
+          text: "Book Now"
+      - extendedWaitUntil:
+          visible:
+            text: ".*Book session.*"
+          timeout: 8000
+- assertVisible:
+    text: ".*Book session.*"
+- tapOn:
+    text: ".*Book session.*"
+
+# AC-005: verify the time-agnostic server-rendered booking confirmation
+- extendedWaitUntil:
+    visible:
+      text: ".*Your session is booked for.*"
+    timeout: 15000
+- assertVisible:
+    text: ".*Your session is booked for.*"
+
+# AC-006: open My Sessions and prove the booked session is listed
+- pressKey: Back
+# selector-policy:exception Sessions bottom-navigation control is an icon-only tab with no label
+- tapOn:
+    point: "70%,93%"
+- extendedWaitUntil:
+    visible:
+      text: "My Sessions"
+    timeout: 12000
+- assertVisible:
+    text: ".*Session with.*"

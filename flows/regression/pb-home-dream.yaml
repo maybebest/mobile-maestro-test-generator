@@ -1,0 +1,56 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-home-dream.md version:1.0.0 sha256:fe2424ae7f6b0bebc340d5d10b10d0fc0ff15cf14f1fd4e0616efb9855ec72cc
+# AC-001: register a fresh account, reveal bottom navigation, open Home, and verify the Dream Book entry
+- runFlow: ../_screens/pb-fresh-login-with-nav.yaml
+# selector-policy:exception bottom-nav Home icon is not reliably tappable by text in Maestro
+- tapOn:
+    point: "14%,96%"
+- extendedWaitUntil:
+    visible:
+      text: "Get your dream interpretation"
+    timeout: 12000
+- assertVisible:
+    text: ".*Tell me your dreams.*"
+# AC-002: open Dream Book and then the My Dream entry form
+- tapOn:
+    text: ".*Tell me your dreams.*"
+- extendedWaitUntil:
+    visible:
+      text: ".*Dream Book.*"
+    timeout: 12000
+- assertVisible:
+    text: ".*0/1000.*"
+- tapOn:
+    text: ".*Tell me your dreams.*"
+- extendedWaitUntil:
+    visible:
+      text: "My Dream"
+    timeout: 12000
+- assertVisible:
+    text: "When you dreamed:"
+# AC-003: enter dream text and verify the request CTA becomes usable
+- tapOn:
+    text: "Tell me your dreams"
+- inputText: "river dream locked door"
+- assertVisible:
+    text: ".*characters remaining.*"
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    text: "Get Interpretation"
+# AC-004: request interpretation and verify the dream detail/interpreter state
+- tapOn:
+    text: "Get Interpretation"
+- extendedWaitUntil:
+    visible:
+      text: "Interpretation"
+    timeout: 20000
+- assertVisible:
+    text: "Dream"
+- assertVisible:
+    text: ".*Dream Interpreter.*"

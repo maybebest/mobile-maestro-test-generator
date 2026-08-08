@@ -1,0 +1,97 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-settings-navigation.md version:1.0.0 sha256:b37480918d8833defd851c6325e2fb3977a4ee793b13b5ed5edc59fa65cb947f
+# AC-001: register a fresh account, reveal bottom navigation, open Settings, and verify profile/app entry points
+- runFlow: ../_screens/pb-fresh-login-with-nav.yaml
+# selector-policy:exception bottom-nav Settings icon is not reliably tappable by text in Maestro
+- tapOn:
+    point: "85%,96%"
+- extendedWaitUntil:
+    visible:
+      text: ".*App Version.*"
+    timeout: 12000
+- assertVisible:
+    text: ".*1.0.0-stage.*"
+- assertVisible:
+    text: ".*Balance.*"
+- assertVisible:
+    text: "Coupons & Promo Codes"
+# AC-002: Privacy and Security opens security/destructive account options without tapping them
+- tapOn:
+    text: "Privacy and Security"
+- extendedWaitUntil:
+    visible:
+      text: "Set Passcode Lock"
+    timeout: 12000
+- assertVisible:
+    text: "Delete my account"
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: ".*App Version.*"
+    timeout: 12000
+# AC-003: Payments opens payment method and history without launching payment intents
+- tapOn:
+    text: "Payments"
+- extendedWaitUntil:
+    visible:
+      text: "Payment Method"
+    timeout: 12000
+- assertVisible:
+    text: "InApp purchases"
+- assertVisible:
+    text: "Google Pay"
+- assertVisible:
+    text: "Payment History"
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: ".*App Version.*"
+    timeout: 12000
+# AC-004: Chat with Support opens the embedded support inbox without sending a message
+- tapOn:
+    text: "Chat with Support"
+- extendedWaitUntil:
+    visible:
+      text: "Inbox"
+    timeout: 15000
+- assertVisible:
+    text: "Type a message"
+- assertVisible:
+    text: "Send message"
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: ".*App Version.*"
+    timeout: 12000
+# AC-005: Privacy Policy content and Languages list are reachable without mutating settings
+- tapOn:
+    text: "Privacy Policy"
+- extendedWaitUntil:
+    visible:
+      text: ".*How we protect your privacy.*"
+    timeout: 15000
+- assertVisible:
+    text: ".*PsychicBook is committed to protecting your privacy.*"
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: ".*App Version.*"
+    timeout: 12000
+- tapOn:
+    text: ".*Languages.*"
+- extendedWaitUntil:
+    visible:
+      text: "Languages"
+    timeout: 12000
+- assertVisible:
+    text: "English"
+- assertVisible:
+    text: "Spanish"
+- assertVisible:
+    text: ".*Spanish.*Latin America.*"
+- assertVisible:
+    text: "Portuguese"

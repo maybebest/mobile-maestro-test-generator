@@ -1,0 +1,9 @@
+appId: net.psychicbook.app
+tags:
+  - pr-2026-07-07
+  - sessions
+  - cancellation
+---
+# Source cases: 684, 685.
+# Book a session, cancel it as the user, and verify immediate removal from My Sessions.
+- runFlow: ../regression/pb-cancel-session.yaml

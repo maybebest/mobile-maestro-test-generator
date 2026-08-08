@@ -1,0 +1,66 @@
+appId: com.darkgfe
+tags:
+  - generated
+  - regression
+---
+# spec: specs/guest-chat-login.md version:1.1.0 sha256:1390fffb82d49a9a0d40dabf30dd8af606c407dbbae6722e00a14d2a369da88a
+# AC-001: open the app, accept the age gate, reach Home
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Are You 18 Years or Older?"
+- tapOn:
+    text: "Yes, I’m 18+"
+- assertVisible:
+    text: "Home"
+# AC-002: open messages (bottom-right nav icon has no accessibility label) and start a chat
+# selector-policy:exception bottom-nav messages icon is icon-only with no accessibility label
+- tapOn:
+    point: "88%,93%"
+- assertVisible:
+    text: "Chat Now"
+- tapOn:
+    text: "Chat Now"
+# AC-003: typing a guest message opens the "Get started" sign-in funnel
+# selector-policy:exception chat message field is an unlabeled EditText (hint only)
+- tapOn:
+    point: "49%,95%"
+- inputText: "hello! my name is Den"
+- assertVisible:
+    text: "Get started"
+- tapOn:
+    text: "Get started"
+# AC-004: choose passwordless email login and submit the email
+- assertVisible:
+    text: "Passwordless Email Login"
+- tapOn:
+    text: "Passwordless Email Login"
+# email field is unlabeled, but it sits directly below the "Sign In with Google" button —
+# a relative selector is more robust than a coordinate tap (no exception needed).
+- tapOn:
+    below:
+      text: "Sign In with Google"
+- inputText: "${TEST_EMAIL}"
+- tapOn:
+    text: "Send Login Link"
+- assertVisible:
+    text: "Verify your email"
+# AC-005: the verification screen auto-focuses the code field, so inputText needs no tap
+- inputText: "1234"
+- extendedWaitUntil:
+    notVisible:
+      text: "Verify your email"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+# AC-006: open the authenticated conversation; the offline auto-reply is its own element,
+# so a full-text assertVisible matches it (the list row is one multiline label and cannot be).
+# selector-policy:exception messages-list row is unlabeled
+- tapOn:
+    point: "50%,17%"
+- extendedWaitUntil:
+    visible:
+      text: "Your message is important to me and I will respond to you when I am back online"
+    timeout: 20000
+- assertVisible:
+    text: "Your message is important to me and I will respond to you when I am back online"

@@ -1,0 +1,9 @@
+appId: net.psychicbook.app
+tags:
+  - pr-2026-07-07
+  - registration
+  - chat
+---
+# Source cases: 398, 399, 412, 413, 414, 415, 421, 428.
+# Fresh phone registration -> profile with name/email/DOB -> first chat message.
+- runFlow: ../regression/pb-register-chat.yaml

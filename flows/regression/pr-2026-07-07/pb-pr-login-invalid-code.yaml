@@ -1,0 +1,39 @@
+appId: net.psychicbook.app
+tags:
+  - pr-2026-07-07
+  - login
+  - negative
+---
+# Source case: 432.
+# Existing fixed account remains on verification when an invalid SMS code is entered.
+- runScript: ../_scripts/require-test-phone.js
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Select from the Best Advisors"
+# selector-policy:exception landing proceed arrow is an icon-only button with no label
+- tapOn:
+    point: "50%,94%"
+- assertVisible:
+    text: "Enter your phone number"
+- tapOn:
+    text: "Enter your phone number"
+- inputText: "${TEST_PHONE}"
+- tapOn:
+    text: "Continue"
+- assertVisible:
+    text: "Verify your phone number"
+# selector-policy:exception OTP field is an unlabeled EditText
+- tapOn:
+    point: "50%,34%"
+- inputText: "9999"
+- extendedWaitUntil:
+    visible:
+      text: "Invalid activation code"
+    timeout: 8000
+- tapOn:
+    text: "OK"
+- assertVisible:
+    text: "Verify your phone number"
+- assertNotVisible:
+    text: "Start free chat"

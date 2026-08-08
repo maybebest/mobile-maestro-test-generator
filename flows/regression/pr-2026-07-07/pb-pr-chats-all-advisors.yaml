@@ -1,0 +1,9 @@
+appId: net.psychicbook.app
+tags:
+  - pr-2026-07-07
+  - chat
+  - advisors
+---
+# Source case: 462 partially.
+# Existing chat route opens, then Chats -> All advisors returns to Advisors list.
+- runFlow: ../regression/pb-chats-all-advisors.yaml

@@ -1,0 +1,45 @@
+appId: com.darkgfe
+tags:
+  - generated
+  - regression
+---
+# spec: specs/login-wrong-code.md version:1.0.0 sha256:4bb798246af52d1ac74f3de3dd8de3af3ef7eab2fac608837f71220a342cca73
+# AC-001: drive the guest sign-in funnel to the verification screen
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Are You 18 Years or Older?"
+- tapOn:
+    text: "Yes, I’m 18+"
+- assertVisible:
+    text: "Home"
+# selector-policy:exception bottom-nav messages icon is icon-only with no accessibility label
+- tapOn:
+    point: "88%,93%"
+- tapOn:
+    text: "Chat Now"
+# selector-policy:exception chat message field is an unlabeled EditText (hint only)
+- tapOn:
+    point: "49%,95%"
+- inputText: "Hi there"
+- tapOn:
+    text: "Get started"
+- tapOn:
+    text: "Passwordless Email Login"
+# email field sits directly below the "Sign In with Google" button (relative selector)
+- tapOn:
+    below:
+      text: "Sign In with Google"
+- inputText: "${TEST_EMAIL}"
+- tapOn:
+    text: "Send Login Link"
+- assertVisible:
+    text: "Verify your email"
+# NEG-001: a wrong code (9999) is rejected — the user returns to the sign-in screen, not authenticated
+- inputText: "9999"
+- extendedWaitUntil:
+    visible:
+      text: "Just One More Step"
+    timeout: 20000
+- assertVisible:
+    text: "Just One More Step"

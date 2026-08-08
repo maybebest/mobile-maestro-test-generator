@@ -1,0 +1,8 @@
+# Reusable screen subflow: the age-verification gate. Owns the age-gate selectors so a
+# UI change is a one-file edit. Referenced from flows via:
+#   - runFlow: ../_screens/age-gate.yaml
+# Maestro subflows omit the appId config block (they inherit the caller's appId).
+- assertVisible:
+    text: "Are You 18 Years or Older?"
+- tapOn:
+    text: "Yes, I’m 18+"

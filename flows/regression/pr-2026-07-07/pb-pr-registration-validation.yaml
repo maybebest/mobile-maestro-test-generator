@@ -1,0 +1,56 @@
+appId: net.psychicbook.app
+tags:
+  - pr-2026-07-07
+  - registration
+  - negative
+---
+# Source cases: 408, 409, 422.
+# Negative profile checks: empty nickname, one-character nickname, invalid email.
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Select from the Best Advisors"
+# selector-policy:exception landing proceed arrow is an icon-only button with no label
+- tapOn:
+    point: "50%,94%"
+- assertVisible:
+    text: "Enter your phone number"
+- tapOn:
+    text: "Enter your phone number"
+- inputText: "415${RUN_NUM}"
+- tapOn:
+    text: "Continue"
+- assertVisible:
+    text: "Verify your phone number"
+# selector-policy:exception OTP field is an unlabeled EditText
+- tapOn:
+    point: "50%,34%"
+- inputText: "1234"
+- assertVisible:
+    text: "Create New Account"
+# Case 408: empty nickname/profile cannot proceed.
+- assertVisible:
+    text: "Continue"
+    enabled: false
+# Case 409 negative boundary: less than 2 chars keeps profile creation blocked.
+- tapOn:
+    text: "Name"
+- inputText: "A"
+- assertVisible:
+    text: "Continue"
+    enabled: false
+# Case 422: invalid email format blocks profile completion.
+- tapOn:
+    text: "A"
+- inputText: "QA Tester"
+- tapOn:
+    text: "Email"
+- inputText: "invalid-email"
+- tapOn:
+    text: "Date of Birth"
+- inputText: "01.01.1991"
+- assertVisible:
+    text: "Continue"
+    enabled: false
+- assertNotVisible:
+    text: "Start free chat"

@@ -1,0 +1,40 @@
+# Reusable screen subflow: register + log into a FRESH random account each run, landing on the
+# advisors list. Referenced from a flow via:  - runFlow: ../_screens/pb-fresh-login.yaml
+# Uses the auto-injected per-run vars (run-flow.mjs): ${RUN_NUM} for a unique phone (the app
+# prepends +1) and ${RUN_ID} for a unique name/email — so every run is a brand-new account.
+appId: net.psychicbook.app
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Select from the Best Advisors"
+# selector-policy:exception landing proceed arrow is an icon-only button with no label
+- tapOn:
+    point: "50%,94%"
+- assertVisible:
+    text: "Enter your phone number"
+- tapOn:
+    text: "Enter your phone number"
+- inputText: "415${RUN_NUM}"
+- tapOn:
+    text: "Continue"
+- assertVisible:
+    text: "Verify your phone number"
+# selector-policy:exception OTP field is an unlabeled EditText
+- tapOn:
+    point: "50%,34%"
+- inputText: "1234"
+# a fresh phone is always a NEW account -> complete the "Create New Account" profile
+- assertVisible:
+    text: "Create New Account"
+- tapOn:
+    text: "Name"
+- inputText: "AQA ${RUN_ID}"
+- tapOn:
+    text: "Email"
+- inputText: "qa.${RUN_ID}@example.com"
+- tapOn:
+    text: "Date of Birth"
+- inputText: "01.01.1991"
+- tapOn:
+    text: "Continue"

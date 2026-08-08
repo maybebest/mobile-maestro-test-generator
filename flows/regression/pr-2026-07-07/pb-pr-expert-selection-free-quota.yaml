@@ -1,0 +1,8 @@
+appId: net.psychicbook.app
+tags:
+  - pr-2026-07-07
+  - expert-selection
+---
+# Source cases: 453, 457.
+# Three distinct free chats are created; the next advisor selection is paid/book-session state.
+- runFlow: ../regression/pb-free-chat-limit.yaml

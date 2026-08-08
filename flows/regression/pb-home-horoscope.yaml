@@ -1,0 +1,64 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-home-horoscope.md version:1.0.0 sha256:776c0179ee7c54ecd6ff055c501fccd387e672f8cbd3f4131d2cbf20c32c5bc4
+# AC-001: register a fresh account, reveal bottom navigation, open Home, and verify the horoscope module
+- runFlow: ../_screens/pb-fresh-login-with-nav.yaml
+# selector-policy:exception bottom-nav Home icon is not reliably tappable by text in Maestro
+- tapOn:
+    point: "14%,96%"
+- extendedWaitUntil:
+    visible:
+      text: "My Horoscope"
+    timeout: 12000
+- assertVisible:
+    text: "Enter date"
+# AC-002: open Date of Birth setup and advance to Time of Birth using the default wheel state
+- tapOn:
+    text: "Enter date"
+- extendedWaitUntil:
+    visible:
+      text: "Date of Birth"
+    timeout: 12000
+- assertVisible:
+    text: "Tell us your"
+- tapOn:
+    text: "Confirm"
+- extendedWaitUntil:
+    visible:
+      text: "Time of Birth"
+    timeout: 12000
+- assertVisible:
+    text: "I don't know this date"
+# AC-003: use the unknown-time fallback and verify the horoscope result surface
+- tapOn:
+    text: "I don't know this date"
+- extendedWaitUntil:
+    visible:
+      text: "Zodiac Sign"
+    timeout: 20000
+- assertVisible:
+    text: "All Zodiac Signs"
+- assertVisible:
+    text: "Today"
+# AC-004: open all signs, choose Aries, and verify the result updates
+- tapOn:
+    text: "All Zodiac Signs"
+- extendedWaitUntil:
+    visible:
+      text: "Select Zodiac Sign"
+    timeout: 12000
+- assertVisible:
+    text: "Pisces"
+- tapOn:
+    text: "Aries"
+- extendedWaitUntil:
+    visible:
+      text: "Aries"
+    timeout: 12000
+- assertVisible:
+    text: "Zodiac Sign"
+- assertVisible:
+    text: "Aries"

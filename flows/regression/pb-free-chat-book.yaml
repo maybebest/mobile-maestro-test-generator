@@ -1,0 +1,45 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-free-chat-book.md version:1.0.0 sha256:d7f69f5523f58ede9d8d25674f5c4406f10bbad9b0a582a2990264983bbb3151
+# AC-001: log into an EXISTING account (existing phone + code 1234) and reach the advisors list
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Select from the Best Advisors"
+# selector-policy:exception landing proceed arrow is an icon-only button with no label
+- tapOn:
+    point: "50%,94%"
+- assertVisible:
+    text: "Enter your phone number"
+- tapOn:
+    text: "Enter your phone number"
+- inputText: "${TEST_PHONE}"
+- tapOn:
+    text: "Continue"
+- assertVisible:
+    text: "Verify your phone number"
+# selector-policy:exception OTP field is an unlabeled EditText
+- tapOn:
+    point: "50%,34%"
+- inputText: "1234"
+# an existing account skips "Create New Account" and lands on the advisors list
+# TODO(verify-on-device): confirm the existing-login landing marker via `npm run ai:ui:discover`
+- assertVisible:
+    text: "Start free chat"
+# AC-002: start a free chat with an advisor
+- tapOn:
+    text: "Start free chat"
+- assertVisible:
+    text: "Type your message here…"
+# AC-003: credit +${BALANCE_AMOUNT} to the logged-in user via the admin API (getToken + balance/inc).
+# Reuses the addBalance solution; the runScript throws on any non-2xx so a failed top-up fails the test.
+- runScript: ../_scripts/add-balance.js
+# AC-004: book a paid session now that the balance is topped up
+# TODO(verify-on-device): confirm the "Book Now" label and the confirmation text via discovery
+- tapOn:
+    text: "Book Now"
+- assertVisible:
+    text: "Booking Confirmed"

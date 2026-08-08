@@ -1,0 +1,59 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-chat-persistence.md version:1.0.0 sha256:37f038af1591d427f656fea5ea5d8856eaabe8dbcb6ef836d41de939ce99df83
+# AC-001: register a fresh account and open a free chat with the first advisor
+- runFlow: ../_screens/pb-fresh-login.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Start free chat"
+    timeout: 20000
+# selector-policy:exception advisor cards share one "Start free chat" label; pick the first card
+- tapOn:
+    text: "Start free chat"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "Type your message here…"
+    timeout: 15000
+# AC-002: send a deterministic message via the footer send arrow and prove the composer cleared
+- tapOn:
+    text: "Type your message here…"
+- inputText: "Persistence check message from mobile suite"
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- retry:
+    maxRetries: 3
+    commands:
+      # selector-policy:exception chat footer send arrow is an icon-only ImageView with no label
+      - tapOn:
+          point: "94%,92%"
+      - extendedWaitUntil:
+          visible:
+            text: ".*Persistence check message from mobile suite.*"
+          timeout: 6000
+- assertVisible:
+    text: "Type your message here…"
+# AC-003: leave chat, verify the latest message in Chats, relaunch, and verify it persists
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "Chats"
+    timeout: 12000
+- extendedWaitUntil:
+    visible:
+      text: ".*Persistence check message from mobile suite.*"
+    timeout: 15000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: "Chats"
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: ".*Persistence check message from mobile suite.*"
+    timeout: 15000

@@ -1,0 +1,72 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-register-chat.md version:1.0.0 sha256:f31e9fc1225098fb1ab459c63f8c22f06a65bcaf43e40912696c0c0b34ed2ee6
+# AC-001: from the landing screen, proceed to phone entry
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Select from the Best Advisors"
+# selector-policy:exception landing proceed arrow is an icon-only button with no label
+- tapOn:
+    point: "50%,94%"
+- assertVisible:
+    text: "Enter your phone number"
+# AC-002: enter a UNIQUE phone (so every run is a new account), verify with code 1234
+- tapOn:
+    text: "Enter your phone number"
+- inputText: "415${Math.floor(Math.random() * 9000000 + 1000000)}"
+- tapOn:
+    text: "Continue"
+- assertVisible:
+    text: "Verify your phone number"
+# selector-policy:exception OTP field is an unlabeled EditText
+- tapOn:
+    point: "50%,34%"
+- inputText: "1234"
+- assertVisible:
+    text: "Create New Account"
+# AC-003: complete the profile (fields tappable by hint) and continue
+- tapOn:
+    text: "Name"
+- inputText: "denys"
+- tapOn:
+    text: "Email"
+- inputText: "${TEST_EMAIL}"
+- tapOn:
+    text: "Date of Birth"
+- inputText: "01.01.1991"
+- tapOn:
+    text: "Continue"
+# AC-004: start a free chat with an advisor
+- assertVisible:
+    text: "Start free chat"
+- tapOn:
+    text: "Start free chat"
+- assertVisible:
+    text: "Type your message here…"
+# AC-005: send a 50-character message and verify it appears in the chat
+- tapOn:
+    text: "Type your message here…"
+- inputText: "Hello advisor I would love a short career readings"
+- hideKeyboard
+# let the keyboard-dismiss animation settle so the footer send arrow is in its final position
+- waitForAnimationToEnd:
+    timeout: 3000
+# Send via the footer send arrow. Enter leaves the text in the composer on current builds, which
+# can false-pass if the assertion matches the EditText rather than a sent bubble.
+- retry:
+    maxRetries: 3
+    commands:
+      # selector-policy:exception chat footer send arrow is an icon-only ImageView with no label
+      - tapOn:
+          point: "94%,92%"
+      - extendedWaitUntil:
+          visible:
+            text: ".*Hello advisor I would love a short career readings.*"
+          timeout: 6000
+# The composer should return to its placeholder after send, proving the message left the input.
+- assertVisible:
+    text: "Type your message here…"

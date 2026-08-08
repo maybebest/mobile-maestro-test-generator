@@ -1,0 +1,11 @@
+appId: com.darkgfe
+tags:
+  - generated
+  - smoke
+---
+# spec: specs/app-smoke.md version:1.0.0 sha256:cb5b716335b71d3977c9b244b459e1bb801d5c1f4feb50912479560c8e7cfe0e
+# AC-001: a fresh launch presents the age-verification screen
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Are You 18 Years or Older?"

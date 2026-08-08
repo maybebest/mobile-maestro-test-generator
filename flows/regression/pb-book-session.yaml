@@ -1,0 +1,174 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-book-session.md version:1.0.0 sha256:56060294cd6afb33a8dff27254fb7bc4a4b38b890099b83a9d835bbc36cae2f0
+# Guard: fail fast if TEST_PHONE is unset — otherwise the device logs in as a different user than
+# the API runScripts target (PB_DEFAULT_USER_ID), silently breaking the test's premise.
+- runScript: ../_scripts/require-test-phone.js
+# AC-001: log into an EXISTING account (existing phone + code 1234) and reach the advisors list
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Select from the Best Advisors"
+# selector-policy:exception landing proceed arrow is an icon-only button with no label
+- tapOn:
+    point: "50%,94%"
+- assertVisible:
+    text: "Enter your phone number"
+- tapOn:
+    text: "Enter your phone number"
+- inputText: "${TEST_PHONE}"
+- tapOn:
+    text: "Continue"
+- assertVisible:
+    text: "Verify your phone number"
+# selector-policy:exception OTP field is an unlabeled EditText
+- tapOn:
+    point: "50%,34%"
+- inputText: "1234"
+# A new/unfinished account shows "Create New Account" (verified on-device: Name / Email / Date of
+# Birth / Continue). Complete the profile ONLY when that screen appears; an already-registered
+# account skips straight to the advisors list. This keeps the login robust across re-runs.
+- runFlow:
+    when:
+      visible:
+        text: "Create New Account"
+    commands:
+      - tapOn:
+          text: "Name"
+      - inputText: "AQA Tester"
+      - tapOn:
+          text: "Email"
+      - inputText: "${TEST_EMAIL}"
+      - tapOn:
+          text: "Date of Birth"
+      - inputText: "01.01.1991"
+      - tapOn:
+          text: "Continue"
+# AC-002: open the chat and type a one-sentence message. An EXISTING account lands on the
+# "Chats" list with the assigned-advisor chat already present (verified on-device); a brand-new
+# account would instead show "Start free chat" — handle both.
+- runFlow:
+    when:
+      visible:
+        text: "Start free chat"
+    commands:
+      - tapOn:
+          text: "Start free chat"
+- runFlow:
+    when:
+      visible:
+        text: "Chats"
+    commands:
+      # selector-policy:exception the chat-list row has no stable label (advisor name is dynamic)
+      - tapOn:
+          point: "50%,17%"
+- assertVisible:
+    text: "Type your message here…"
+- tapOn:
+    text: "Type your message here…"
+- inputText: "Hello advisor I would love a short reading today"
+- hideKeyboard
+# let the keyboard-dismiss animation settle so the footer send arrow is in its final position
+- waitForAnimationToEnd:
+    timeout: 3000
+# Send via the footer send arrow. Enter leaves the text in the composer on current builds, which
+# can false-pass if the assertion matches the EditText rather than a sent bubble.
+- retry:
+    maxRetries: 3
+    commands:
+      # selector-policy:exception chat footer send arrow is an icon-only ImageView with no label
+      - tapOn:
+          point: "94%,92%"
+      - extendedWaitUntil:
+          visible:
+            text: ".*Hello advisor I would love a short reading today.*"
+          timeout: 6000
+# The composer should return to its placeholder after send, proving the message left the input.
+- assertVisible:
+    text: "Type your message here…"
+# close the keyboard so the chat header ("Book Now") is unobstructed for the booking step
+- hideKeyboard
+# AC-003: credit +${BALANCE_AMOUNT} to the user, then assign the user's chat to the expert — both
+# via the admin/agent API. The runScripts throw on any non-2xx, so a failed call fails the test.
+# Chat assignment is what makes booking time-slots appear (RULE-002): no times later ⇒ this failed.
+- runScript: ../_scripts/add-balance.js
+- runScript: ../_scripts/assign-chat.js
+# Re-assigning the chat cancels any prior session and fires a transient "session cancelled"
+# notification banner; let it settle so it can't intercept the "Book Now" tap. Current staging
+# can also return to the Chats list after assignment, so reopen the assigned chat before booking.
+- waitForAnimationToEnd:
+    timeout: 6000
+- runFlow:
+    when:
+      visible:
+        text: "Chats"
+    commands:
+      # selector-policy:exception assigned chat row is dynamic; fixed account keeps it first after the sent message
+      - tapOn:
+          point: "50%,17%"
+      - extendedWaitUntil:
+          visible:
+            text: "Book Now"
+          timeout: 8000
+# AC-004: book a session and pay. The "Book Now" tap can be intercepted by the transient
+# "something went wrong" modal or a push banner. One recovery retry (maxRetries: 1) conditionally
+# dismisses the modal before retrying the tap, then waits for the booking CTA. That CTA confirms
+# slots are available (RULE-002); if it never appears, the assignment failed (NEG-002). The closest
+# slot is auto-selected (teal), so do not tap the dynamic slot grid or assert "Today" (the chat
+# divider would false-positive).
+- retry:
+    maxRetries: 1
+    commands:
+      - runFlow:
+          when:
+            visible:
+              text: ".*something went wrong.*"
+          commands:
+            - tapOn:
+                text: "OK"
+      - tapOn:
+          text: "Book Now"
+      - extendedWaitUntil:
+          visible:
+            text: ".*Book session.*"
+          timeout: 8000
+# AC-004: "Book session" books AND pays in one step (deducts from balance — no separate Pay button).
+- tapOn:
+    text: ".*Book session.*"
+# AC-005: the chat then shows the booking confirmation (booking processes server-side, so wait
+# for it to render before asserting).
+- extendedWaitUntil:
+    visible:
+      text: ".*Your session is booked for.*"
+    timeout: 20000
+- assertVisible:
+    text: ".*Your session is booked for.*"
+# AC-006: save the booked time, close the chat, open the Calendar tab, and verify the booked
+# session is displayed there.
+# Save the booked time (dynamic, e.g. "00:30") from the confirmation, for the test record.
+# (We assert on the session card rather than the time string: the chat confirmation and the
+# calendar render the time in different timezones on staging — e.g. chat "10:00" vs calendar
+# "00:00 - 00:10" — and the chat keeps prior confirmation banners, so an exact-time match is brittle.)
+- copyTextFrom:
+    text: ".*Your session is booked for.*"
+- runScript: ../_scripts/save-booked-time.js
+# close the chat via the header back arrow (icon-only, top-left) to reveal the bottom navigation
+# selector-policy:exception chat header back arrow has no accessibility label
+- tapOn:
+    point: "6%,7%"
+# open the Calendar tab ("My Sessions") from the bottom navigation (icon-only, 4th of 5 tabs)
+# selector-policy:exception bottom-nav calendar icon has no accessibility label
+- tapOn:
+    point: "70%,93%"
+- assertVisible:
+    text: "My Sessions"
+# the booked session for the just-booked advisor is listed on the calendar
+- extendedWaitUntil:
+    visible:
+      text: ".*Session with.*Jane Marriott.*"
+    timeout: 20000
+- assertVisible:
+    text: ".*Session with.*Jane Marriott.*"

@@ -1,0 +1,9 @@
+appId: net.psychicbook.app
+tags:
+  - pr-2026-07-07
+  - sessions
+  - booking
+---
+# Source cases: 612, 637, 683.
+# Fixed-account store_new balance setup, Book Now/Book session, and calendar display.
+- runFlow: ../regression/pb-book-session.yaml

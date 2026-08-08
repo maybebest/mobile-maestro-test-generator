@@ -1,0 +1,16 @@
+appId: com.darkgfe
+tags:
+  - generated
+  - regression
+---
+# spec: specs/age-gate-accept.md version:1.0.0 sha256:685a1c5d4c15dc547a520381a3d4734815e4cfcd6335472c5a3fc0417c0fb6d0
+# AC-001: a fresh launch presents the age-verification screen
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Are You 18 Years or Older?"
+# AC-002: confirming 18+ dismisses the age gate and the Home screen is shown
+- tapOn:
+    text: "Yes, I’m 18+"
+- assertVisible:
+    text: "Home"

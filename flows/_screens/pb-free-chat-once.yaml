@@ -1,0 +1,39 @@
+# Reusable screen subflow: send a 40+ character message in the already-open free chat (the caller
+# taps the Nth advisor's "Start free chat" first), then return to the Advisors list. Referenced
+# via:  - runFlow: ../_screens/pb-free-chat-once.yaml
+appId: net.psychicbook.app
+---
+- extendedWaitUntil:
+    visible:
+      text: "Type your message here…"
+    timeout: 15000
+- tapOn:
+    text: "Type your message here…"
+# 48-character message (>= 40 required so the free chat counts toward the quota)
+- inputText: "Hello advisor I would love a short reading today"
+- hideKeyboard
+# let the keyboard-dismiss animation settle so the footer send arrow is in its final position
+- waitForAnimationToEnd:
+    timeout: 3000
+# Send the message via the footer send arrow (Enter does NOT send on current builds). The send
+# control is a clickable icon-only ImageView at the bottom-right; its verified centre is ~94%,92%
+# (a corner tap at the edge of the hit area gets dropped). Retry until the message appears as a
+# sent bubble — a single tap can be lost while the layout settles.
+- retry:
+    maxRetries: 3
+    commands:
+      # selector-policy:exception chat footer send arrow is an icon-only ImageView with no label
+      - tapOn:
+          point: "94%,92%"
+      - extendedWaitUntil:
+          visible:
+            text: ".*Hello advisor I would love a short reading today.*"
+          timeout: 6000
+# System Back is the stable chat exit; the top-left arrow can be covered by a heads-up push.
+- pressKey: Back
+# bottom-nav advisors icon (people, 3rd of 5) -> back to "Advisors"
+# selector-policy:exception bottom-nav advisors icon is icon-only with no label
+- tapOn:
+    point: "50%,93%"
+- assertVisible:
+    text: "Advisors"

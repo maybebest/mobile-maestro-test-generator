@@ -1,0 +1,8 @@
+{
+  "variantAxes": ["Locale", "Role", "Plan"],
+  "platforms": ["android"],
+  "defaultPlatform": "android",
+  "appArtifact": "app.apk",
+  "selectorPolicy": ["id", "accessibility", "text"],
+  "forbiddenSelectors": ["index", "point", "childOf"]
+}

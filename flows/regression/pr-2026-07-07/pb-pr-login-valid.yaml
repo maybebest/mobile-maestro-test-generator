@@ -1,0 +1,48 @@
+appId: net.psychicbook.app
+tags:
+  - pr-2026-07-07
+  - login
+---
+# Source case: 431.
+# Existing fixed account logs in with staging SMS code 1234.
+- runScript: ../_scripts/require-test-phone.js
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Select from the Best Advisors"
+# selector-policy:exception landing proceed arrow is an icon-only button with no label
+- tapOn:
+    point: "50%,94%"
+- assertVisible:
+    text: "Enter your phone number"
+- tapOn:
+    text: "Enter your phone number"
+- inputText: "${TEST_PHONE}"
+- tapOn:
+    text: "Continue"
+- assertVisible:
+    text: "Verify your phone number"
+# selector-policy:exception OTP field is an unlabeled EditText
+- tapOn:
+    point: "50%,34%"
+- inputText: "1234"
+- runFlow:
+    when:
+      visible:
+        text: "Create New Account"
+    commands:
+      - tapOn:
+          text: "Name"
+      - inputText: "AQA Tester"
+      - tapOn:
+          text: "Email"
+      - inputText: "${TEST_EMAIL}"
+      - tapOn:
+          text: "Date of Birth"
+      - inputText: "01.01.1991"
+      - tapOn:
+          text: "Continue"
+- extendedWaitUntil:
+    visible:
+      text: ".*(Chats|Start free chat|Advisors).*"
+    timeout: 20000

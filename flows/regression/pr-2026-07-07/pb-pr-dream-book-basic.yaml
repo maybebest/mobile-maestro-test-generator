@@ -1,0 +1,8 @@
+appId: net.psychicbook.app
+tags:
+  - pr-2026-07-07
+  - dream-book
+---
+# Source cases: 454, 455, 456 partially.
+# Covers Dream Book creation/detail route. The 4-dream entitlement limit needs a dedicated fixture.
+- runFlow: ../regression/pb-home-dream.yaml

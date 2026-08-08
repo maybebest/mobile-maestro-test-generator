@@ -1,0 +1,66 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-free-chat-limit.md version:1.0.0 sha256:bbcceb2561e08d96606ae4cb131971d2fea4057a8a4d00f454a69cac8a1a232b
+# AC-001: register + log into a fresh random account, landing on the Advisors list
+- runFlow: ../_screens/pb-fresh-login.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Start free chat"
+    timeout: 20000
+# AC-002: use the 3 free chats — each with a DIFFERENT advisor. The advisor cards share an
+# identical "Start free chat" label, so pick the Nth one per iteration (1st, then 2nd, then 3rd).
+# Each free chat sends a 40+ char message (only long-enough messages count toward the quota).
+# free chat 1 — 1st advisor in the list
+# selector-policy:exception advisor cards share one "Start free chat" label; select the Nth by index
+- tapOn:
+    text: "Start free chat"
+    index: 0
+- runFlow: ../_screens/pb-free-chat-once.yaml
+# free chat 2 — 2nd advisor in the list (wait for the re-fetched list to load first, so the
+# index points at a fully-loaded list and not a stale/partial one). The list re-fetches on return
+# and can briefly re-order (online-status sort); let it settle so index 1 is a DIFFERENT advisor.
+- extendedWaitUntil:
+    visible:
+      text: "Start free chat"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 4000
+# selector-policy:exception nth advisor selection by index
+- tapOn:
+    text: "Start free chat"
+    index: 1
+- runFlow: ../_screens/pb-free-chat-once.yaml
+# free chat 3 — 3rd advisor in the list
+- extendedWaitUntil:
+    visible:
+      text: "Start free chat"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 4000
+# selector-policy:exception nth advisor selection by index
+- tapOn:
+    text: "Start free chat"
+    index: 2
+- runFlow: ../_screens/pb-free-chat-once.yaml
+# AC-003: after 3 valid free chats with 3 different experts, free chat is no longer offered.
+# The advisors list re-fetches on return (spinners); wait for the now-PAID state to load, where
+# each advisor shows "Book a session" at a per-minute price instead of "Start free chat".
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - extendedWaitUntil:
+          visible:
+            text: ".*Book a session.*"
+          timeout: 20000
+- assertNotVisible:
+    text: "Start free chat"
+- assertVisible:
+    text: ".*Book a session.*"
+# the chat now costs money (per-minute price shown, e.g. "Sessions: $1.99/min")
+- assertVisible:
+    text: ".*/min.*"

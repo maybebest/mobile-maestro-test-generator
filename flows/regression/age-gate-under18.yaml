@@ -1,0 +1,20 @@
+appId: com.darkgfe
+tags:
+  - generated
+  - regression
+---
+# spec: specs/age-gate-under18.md version:1.0.0 sha256:bf48076b231c3c688c670b0c24a97bf15e1bc7f176c90a20268432dc90ff0486
+# AC-001: a fresh launch presents the age-verification screen
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Are You 18 Years or Older?"
+# NEG-001: declaring under-18 blocks access — the app exits and the age gate is dismissed
+- tapOn:
+    text: "No, I’m Under 18"
+- extendedWaitUntil:
+    notVisible:
+      text: "Yes, I’m 18+"
+    timeout: 5000
+- assertNotVisible:
+    text: "Yes, I’m 18+"

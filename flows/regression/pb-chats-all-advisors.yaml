@@ -1,0 +1,60 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-chats-all-advisors.md version:1.0.0 sha256:45b94dd79e87a3a0bffcb17d2a0c045c1850d5c96f3191b00756c41a385d214c
+# AC-001: register + log into a fresh random account, landing on the Advisors list
+- runFlow: ../_screens/pb-fresh-login.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Start free chat"
+    timeout: 20000
+# open a free chat with the first advisor in the list
+# selector-policy:exception advisor cards share one "Start free chat" label; first one by index
+- tapOn:
+    text: "Start free chat"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "Type your message here…"
+    timeout: 15000
+# AC-002: exit the chat. The advisor's auto-greeting fires a heads-up notification that covers the
+# header back arrow (so a coordinate tap on it is timing-dependent); the Android system back button
+# closes the chat deterministically and lands on the Chats tab.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "All advisors"
+    timeout: 12000
+# tap the chat icon in the bottom nav (Chats tab, 2nd of 5) — keeps the Chats tab active
+# selector-policy:exception bottom-nav chat icon is icon-only with no text label
+- tapOn:
+    point: "32%,96%"
+- extendedWaitUntil:
+    visible:
+      text: "All advisors"
+    timeout: 8000
+# AC-003: tap the "All advisors" button. Its accessibility label is hoisted onto the full-screen
+# root view (bounds = whole screen), so a `text:` tap lands on dead screen-center and does nothing;
+# the button must be tapped by coordinate (bottom-center, above the nav bar).
+# selector-policy:exception "All advisors" label spans the whole screen; tap the button by point
+- tapOn:
+    point: "50%,89%"
+# AC-003: the shortcut leaves the Chats screen and loads the Advisors list, where the "All"
+# category is the default landing. The app marks the ACTIVE category by colour only — every
+# category chip exposes selected=false — so the selected-state is not queryable via automation.
+# We therefore assert the falsifiable facts: the Advisors title appears, the Chats-only "All
+# advisors" button is gone (proves the tap navigated and was not a no-op), the advisor cards load,
+# and the "All" category chip is shown (its accessibility label is "All\n", so allow a trailing
+# whitespace in the regex).
+- extendedWaitUntil:
+    visible:
+      text: "Advisors"
+    timeout: 12000
+- assertNotVisible:
+    text: "All advisors"
+- assertVisible:
+    text: "Start free chat"
+- assertVisible:
+    text: "All\\s*"

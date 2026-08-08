@@ -1,0 +1,8 @@
+appId: net.psychicbook.app
+tags:
+  - pr-2026-07-07
+  - horoscope
+---
+# Source cases: 467, 469.
+# Fresh user opens horoscope first-time setup, skips unknown birth time, and sees a sign result.
+- runFlow: ../regression/pb-home-horoscope.yaml

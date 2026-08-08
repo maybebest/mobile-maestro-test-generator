@@ -1,0 +1,19 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - regression
+---
+# spec: specs/pb-sessions-empty.md version:1.0.0 sha256:f67585df1ddb935db330a2a83fd6973a02b62fbcbf7ebd9e0ef92e1a650ac18e
+# AC-001: register a fresh account, reveal bottom navigation, and verify the empty Sessions tab
+- runFlow: ../_screens/pb-fresh-login-with-nav.yaml
+# selector-policy:exception bottom-nav Sessions icon is icon-only/unreliable by text in Maestro
+- tapOn:
+    point: "70%,93%"
+- extendedWaitUntil:
+    visible:
+      text: "My Sessions"
+    timeout: 12000
+- assertVisible:
+    text: "My Sessions"
+- assertVisible:
+    text: "You don't have any scheduled sessions yet"

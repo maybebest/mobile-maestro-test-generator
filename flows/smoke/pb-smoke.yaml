@@ -1,0 +1,11 @@
+appId: net.psychicbook.app
+tags:
+  - generated
+  - smoke
+---
+# spec: specs/pb-smoke.md version:1.0.0 sha256:17988fe8d73520d08333e97bee78cc1bad022fb78ab7c70ab6c2d0d3bbf0aa69
+# AC-001: a fresh launch reaches the onboarding screen
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "Select from the Best Advisors"
